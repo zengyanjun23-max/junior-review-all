@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>國中五大主科複習筆記系統</title>
+    
+    <!-- 引入 MathJax 支援數學與科學 LaTeX 公式解析 ($...$ 與 $$...$$) -->
+    <script>
+        MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        :root {
+            --primary: #059669;
+            --primary-hover: #047857;
+            --btn-green: #10b981;
+            --btn-green-hover: #059669;
+            --btn-red: #ef4444;
+            --btn-red-hover: #dc2626;
+            --btn-gray: #64748b;
+            --btn-gray-hover: #475569;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --border: #cbd5e1;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+        }
+
+        /* 頂部選單欄 */
+        .top-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        select {
+            flex: 1;
+            min-width: 150px;
+            padding: 10px;
+            font-size: 15px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background-color: var(--card-bg);
+            font-weight: bold;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .action-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: background-color 0.2s;
+        }
+
+        .btn-green { background-color: var(--btn-green); }
+        .btn-green:hover { background-color: var(--btn-green-hover); }
+        .btn-red { background-color: var(--btn-red); }
+        .btn-red:hover { background-color: var(--btn-red-hover); }
+        .btn-gray { background-color: var(--btn-gray); }
+        .btn-gray:hover { background-color: var(--btn-gray-hover); }
+
+        /* 筆記編輯卡片 */
+        .card {
+            background: var(--card-bg);
+            padding: 24px;
+            border-radius: 12px;
+            border-top: 5px solid var(--primary);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 20px;
+            font-weight: bold;
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
+
+        .hint-text {
+            color: #64748b;
+            font-size: 13px;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+
+        .form-label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 6px;
+            margin-top: 15px;
+        }
+
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 15px;
+            outline: none;
+        }
+
+        input[type="text"]:focus, textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 180px;
+            font-family: monospace, monospace;
+            line-height: 1.5;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        /* 預覽區塊 */
+        .preview-box {
+            background-color: #f8fafc;
+            border: 1px dashed var(--border);
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 10px;
+            min-height: 80px;
+            line-height: 1.6;
+        }
+
+        /* 英文單字庫專用樣式 */
+        .word-card {
+            background: white;
+            border-left: 4px solid #4f46e5;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- 1. 下拉選單：科目 / 冊別 / 章節 -->
+    <div class="top-bar">
+        <select id="select-subject" onchange="handleSubjectChange()">
+            <option value="math">📐 國中數學</option>
+            <option value="chinese">📖 國中國文</option>
+            <option value="english">🔤 國中英文</option>
+            <option value="science">🔬 國中自然</option>
+            <option value="social">🌍 國中社會</option>
+        </select>
+
+        <select id="select-term" onchange="handleTermChange()">
+            <option value="71">七年級上冊 (七上)</option>
+            <option value="72">七年級下冊 (七下)</option>
+            <option value="81">八年級上冊 (八上)</option>
+            <option value="82">八年級下冊 (八下)</option>
+            <option value="91">九年級上冊 (九上)</option>
+            <option value="92">九年級下冊 (九下)</option>
+        </select>
+
+        <select id="select-chapter" onchange="loadChapterNote()"></select>
+    </div>
+
+    <!-- 2. 操作按鈕列 -->
+    <div class="action-bar" id="general-actions">
+        <button class="btn btn-green" onclick="addNewChapter()">➕ 新增 / 編輯此章節重點</button>
+        <button class="btn btn-red" onclick="deleteCurrentChapter()">🗑️ 刪除此章節</button>
+    </div>
+
+    <!-- 3. 一般科目筆記編輯區 (國、數、自、社) -->
+    <div id="note-editor-card" class="card">
+        <h2 class="card-title">📝 編輯國中筆記內容</h2>
+        <div class="hint-text">
+            💡 提示：可直接輸入文字，支援 HTML 標籤（如 &lt;h3&gt;、&lt;p&gt;、&lt;ul&gt;）與 LaTeX 數學公式（行內使用 $x^2$，單行公式使用 $$x^2$$）。
+        </div>
+
+        <label class="form-label">章節名稱：</label>
+        <input type="text" id="input-chapter-title" placeholder="例如：1-1 負數與數線">
+
+        <label class="form-label">重點筆記與公式：</label>
+        <textarea id="input-chapter-content" placeholder="請輸入筆記或 HTML 內容..."></textarea>
+
+        <div class="button-group">
+            <button class="btn btn-green" onclick="saveNote()">💾 儲存筆記</button>
+            <button class="btn btn-gray" onclick="resetEditor()">取消</button>
+        </div>
+
+        <label class="form-label">筆記即時預覽：</label>
+        <div id="note-preview" class="preview-box"></div>
+    </div>
+
+    <!-- 4. 英文單字庫專用區塊 (保留原本單字庫介面) -->
+    <div id="english-section" class="card hidden">
+        <h2 class="card-title">🔤 英文單字與複習庫</h2>
+        <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+            <input type="text" id="eng-word" placeholder="英文單字 (例：perseverance)" style="flex:2;">
+            <input type="text" id="eng-pos" placeholder="詞性 (例：n.)" style="flex:1;">
+        </div>
+        <input type="text" id="eng-trans" placeholder="中文解釋 (例：毅力、堅持不懈)" style="margin-bottom: 10px;">
+        <textarea id="eng-sentence" placeholder="例句或補充說明..." style="min-height: 80px; margin-bottom: 10px;"></textarea>
+        <button class="btn btn-green" style="width: 100%; justify-content: center;" onclick="addEngWord()">➕ 新增單字</button>
+
+        <div style="margin-top: 20px;" id="eng-list"></div>
+    </div>
+
+</div>
+
+<script>
+    // 預設資料庫範例
+    const defaultDatabase = {
+        math: {
+            "71": [
+                { id: "m1", title: "1-1 負數與數線", content: "<h3>1. 絕對值性質</h3><p>任何數 $a$ 的絕對值 $|a| \\ge 0$。</p><p>若 $|x| = 5$，則 $x = 5$ 或 $-5$。</p>" },
+                { id: "m2", title: "1-2 加減法與記號", content: "<h3>1. 去括號法則</h3><p>正正得正、負負得正、正負得負。</p>" }
+            ]
+        },
+        chinese: {
+            "71": [
+                { id: "c1", title: "第一課 夏夜", content: "<h3>1. 主旨</h3><p>描繪夏夜農村寧靜、美麗與富麗的景致。</p>" }
+            ]
+        },
+        science: {
+            "71": [
+                { id: "s1", title: "1-1 細胞的構造", content: "<h3>1. 植物細胞與動物細胞</h3><p>植物細胞具細胞壁與葉綠體，動物細胞則無。</p>" }
+            ]
+        },
+        social: {
+            "71": [
+                { id: "so1", title: "1-1 臺灣的位置", content: "<h3>1. 經緯度</h3><p>臺灣本島位於東經 $120^\\circ \\sim 122^\\circ$，北緯 $22^\\circ \\sim 25^\\circ$ 之間。</p>" }
+            ]
+        },
+        english: [
+            { id: "e1", word: "perseverance", pos: "n.", trans: "毅力、堅持不懈", sentence: "Through hard work and perseverance, she reached her goal." }
+        ]
+    };
+
+    // 載入 localStorage 資料
+    let db = JSON.parse(localStorage.getItem('junior_full_review_db')) || defaultDatabase;
+
+    function saveDB() {
+        localStorage.setItem('junior_full_review_db', JSON.stringify(db));
+    }
+
+    // 當切換科目時觸發
+    function handleSubjectChange() {
+        const subject = document.getElementById('select-subject').value;
+        const termSelect = document.getElementById('select-term');
+        const editorCard = document.getElementById('note-editor-card');
+        const englishSection = document.getElementById('english-section');
+        const generalActions = document.getElementById('general-actions');
+
+        if (subject === 'english') {
+            termSelect.classList.add('hidden');
+            document.getElementById('select-chapter').classList.add('hidden');
+            editorCard.classList.add('hidden');
+            generalActions.classList.add('hidden');
+            englishSection.classList.remove('hidden');
+            renderEnglishList();
+        } else {
+            termSelect.classList.remove('hidden');
+            document.getElementById('select-chapter').classList.remove('hidden');
+            editorCard.classList.remove('hidden');
+            generalActions.classList.remove('hidden');
+            englishSection.classList.add('hidden');
+            handleTermChange();
+        }
+    }
+
+    // 當切換冊別時觸發
+    function handleTermChange() {
+        const subject = document.getElementById('select-subject').value;
+        const term = document.getElementById('select-term').value;
+        const chapterSelect = document.getElementById('select-chapter');
+
+        if (!db[subject]) db[subject] = {};
+        if (!db[subject][term]) db[subject][term] = [];
+
+        chapterSelect.innerHTML = '';
+        db[subject][term].forEach((item, index) => {
+            const opt = document.createElement('option');
+            opt.value = index;
+            opt.innerText = item.title;
+            chapterSelect.appendChild(opt);
+        });
+
+        loadChapterNote();
+    }
+
+    // 載入當前章節的內容至輸入框與預覽區
+    function loadChapterNote() {
+        const subject = document.getElementById('select-subject').value;
+        const term = document.getElementById('select-term').value;
+        const chapterIndex = document.getElementById('select-chapter').value;
+
+        if (chapterIndex !== "" && db[subject][term][chapterIndex]) {
+            const item = db[subject][term][chapterIndex];
+            document.getElementById('input-chapter-title').value = item.title;
+            document.getElementById('input-chapter-content').value = item.content;
+            updatePreview();
+        } else {
+            document.getElementById('input-chapter-title').value = '';
+            document.getElementById('input-chapter-content').value = '';
+            document.getElementById('note-preview').innerHTML = '<span style="color:#94a3b8;">(暫無筆記內容)</span>';
+        }
+    }
+
+    // 即時預覽並重新渲染 MathJax 數學/科學公式
+    function updatePreview() {
+        const content = document.getElementById('input-chapter-content').value;
+        const previewEl = document.getElementById('note-preview');
+        previewEl.innerHTML = content || '<span style="color:#94a3b8;">(暫無筆記內容)</span>';
+        if (window.MathJax) {
+            MathJax.typesetPromise([previewEl]);
+        }
+    }
+
+    document.getElementById('input-chapter-content').addEventListener('input', updatePreview);
+
+    // 儲存筆記內容
+    function saveNote() {
+        const subject = document.getElementById('select-subject').value;
+        const term = document.getElementById('select-term').value;
+        const chapterIndex = document.getElementById('select-chapter').value;
+
+        const title = document.getElementById('input-chapter-title').value.trim();
+        const content = document.getElementById('input-chapter-content').value.trim();
+
+        if (!title) {
+            alert('請輸入章節名稱！');
+            return;
+        }
+
+        if (chapterIndex !== "" && db[subject][term][chapterIndex]) {
+            db[subject][term][chapterIndex] = { id: Date.now(), title, content };
+        } else {
+            db[subject][term].push({ id: Date.now(), title, content });
+        }
+
+        saveDB();
+        alert('🎉 筆記已成功儲存！');
+        handleTermChange();
+    }
+
+    // 建立新章節重點
+    function addNewChapter() {
+        document.getElementById('select-chapter').value = "";
+        document.getElementById('input-chapter-title').value = "新章節重點";
+        document.getElementById('input-chapter-content').value = "";
+        updatePreview();
+    }
+
+    // 刪除目前選取的章節
+    function deleteCurrentChapter() {
+        const subject = document.getElementById('select-subject').value;
+        const term = document.getElementById('select-term').value;
+        const chapterIndex = document.getElementById('select-chapter').value;
+
+        if (chapterIndex !== "" && confirm('確定要刪除此章節重點嗎？')) {
+            db[subject][term].splice(chapterIndex, 1);
+            saveDB();
+            handleTermChange();
+        }
+    }
+
+    function resetEditor() {
+        loadChapterNote();
+    }
+
+    /* 英文單字庫邏輯 */
+    function addEngWord() {
+        const word = document.getElementById('eng-word').value.trim();
+        const pos = document.getElementById('eng-pos').value.trim();
+        const trans = document.getElementById('eng-trans').value.trim();
+        const sentence = document.getElementById('eng-sentence').value.trim();
+
+        if (!word || !trans) {
+            alert('請輸入英文單字與中文解釋！');
+            return;
+        }
+
+        if (!db.english) db.english = [];
+        db.english.unshift({ id: Date.now(), word, pos, trans, sentence });
+        saveDB();
+
+        document.getElementById('eng-word').value = '';
+        document.getElementById('eng-pos').value = '';
+        document.getElementById('eng-trans').value = '';
+        document.getElementById('eng-sentence').value = '';
+        renderEnglishList();
+    }
+
+    function deleteEngWord(id) {
+        if (confirm('確定要刪除此單字？')) {
+            db.english = db.english.filter(w => w.id !== id);
+            saveDB();
+            renderEnglishList();
+        }
+    }
+
+    function speakWord(text) {
+        if ('speechSynthesis' in window) {
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'en-US';
+            window.speechSynthesis.speak(u);
+        }
+    }
+
+    function renderEnglishList() {
+        const container = document.getElementById('eng-list');
+        container.innerHTML = '';
+        (db.english || []).forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'word-card';
+            div.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <strong style="font-size:18px;">${item.word} <span style="font-size:12px; color:#4f46e5; background:#e0e7ff; padding:2px 6px; border-radius:10px;">${item.pos}</span></strong>
+                    <div>
+                        <button class="btn btn-gray" style="padding:4px 8px; font-size:12px;" onclick="speakWord('${item.word}')">🔊 發音</button>
+                        <button class="btn btn-red" style="padding:4px 8px; font-size:12px;" onclick="deleteEngWord(${item.id})">刪除</button>
+                    </div>
+                </div>
+                <div style="color:#059669; font-weight:bold; margin: 6px 0;">💡 ${item.trans}</div>
+                ${item.sentence ? `<div style="color:#64748b; font-size:13px; background:#f1f5f9; padding:6px; border-radius:4px;">📝 ${item.sentence}</div>` : ''}
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    // 初始化載入
+    handleSubjectChange();
+</script>
+
+</body>
+</html>
